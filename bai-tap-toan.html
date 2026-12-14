@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+  <title>Ôn Tập Toán Lớp 1 - Trọn Bộ 9 Đề (Tối Ưu iPad & Apple Pencil)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper-width: 860px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background-color: #e2e8f0;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Tờ giấy A4 chuẩn mực như trang Word */
+    .exam-sheet {
+      width: 100%;
+      max-width: var(--paper-width);
+      background: #ffffff;
+      margin: 18px auto 60px auto;
+      padding: 36px 42px 54px 42px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      .exam-sheet {
+        padding: 20px 16px 40px 16px;
+        margin: 10px auto 40px auto;
+      }
+    }
+
+    /* Lớp Canvas vẽ cảm ứng phủ kín tờ đề */
+    #drawingCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
+      cursor: crosshair;
+      /* Mặc định cho phép vuốt cuộn bằng ngón tay, còn Apple Pencil (pen) tự động vẽ */
+      touch-action: pan-y;
+    }
+
+    /* Khi bật chế độ vẽ bằng ngón tay hoặc khóa cuộn để tì tay viết */
+    #drawingCanvas.finger-draw-mode {
+      touch-action: none;
+    }
+
+    /* Nội dung đề bài nằm dưới lớp Canvas */
+    #examContent {
+      position: relative;
+      z-index: 10;
+      font-size: 19px;
+      line-height: 1.65;
+      color: #0f172a;
+    }
+
+    .question-block {
+      margin-bottom: 22px;
+      page-break-inside: avoid;
+    }
+
+    .q-title {
+      font-weight: 700;
+      font-size: 19.5px;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    /* Ô vuông điền số/dấu chuẩn ô ly */
+    .box-input {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border: 2px solid #1e293b;
+      border-radius: 4px;
+      background-color: #ffffff;
+      vertical-align: middle;
+      margin: 0 3px;
+      position: relative;
+    }
+
+    .box-input-sm {
+      width: 38px;
+      height: 38px;
+    }
+
+    .circle-input {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border: 2px solid #1e293b;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      position: relative;
+    }
+
+    /* Dòng chấm để bé viết tay chữ hoặc số */
+    .dotted-line {
+      display: inline-block;
+      border-bottom: 2px dotted #334155;
+      min-width: 95px;
+      height: 28px;
+      vertical-align: baseline;
+      position: relative;
+    }
+
+    .dotted-line-lg {
+      min-width: 170px;
+    }
+
+    .dotted-line-xl {
+      min-width: 240px;
+    }
+
+    /* Khung bảng dãy số */
+    .seq-table {
+      border-collapse: collapse;
+      margin: 8px 0;
+    }
+    .seq-table td {
+      width: 52px;
+      height: 48px;
+      border: 2px solid #1e293b;
+      text-align: center;
+      font-weight: 700;
+      font-size: 20px;
+      background: #fff;
+      position: relative;
+    }
+
+    /* Khung đếm hình Câu 1 */
+    .count-card {
+      border: 1.8px solid #334155;
+      border-radius: 8px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+    }
+
+    /* Lớp đáp án mẫu của phụ huynh (mực đỏ kiểu chữ viết tay) */
+    .parent-ans {
+      display: none;
+      font-family: 'Patrick Hand', cursive;
+      color: #dc2626;
+      font-weight: 700;
+      font-size: 22px;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    body.show-answers .parent-ans {
+      display: inline-flex;
+    }
+
+    .ans-badge {
+      position: absolute;
+      top: -12px;
+      right: -10px;
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+      color: #dc2626;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 18px;
+      box-shadow: 0 2px 5px rgba(220, 38, 38, 0.2);
+      white-space: nowrap;
+    }
+
+    .ans-inline {
+      color: #dc2626;
+      font-family: 'Patrick Hand', cursive;
+      font-size: 21px;
+      font-weight: 700;
+      margin-left: 6px;
+      background: #fef2f2;
+      padding: 0 6px;
+      border-radius: 4px;
+      border: 1px dashed #f87171;
+    }
+
+    .ans-ring {
+      outline: 3px solid #dc2626;
+      outline-offset: 3px;
+      border-radius: 9999px;
+    }
+
+    /* Thanh công cụ nổi */
+    .toolbar-btn {
+      transition: all 0.15s ease;
+    }
+    .toolbar-btn:active {
+      transform: scale(0.95);
+    }
+    .toolbar-btn.active {
+      ring: 2px;
+      transform: translateY(-1px);
+    }
+
+    /* Chế độ in */
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      #topToolbar, #toastMsg, #confirmModal {
+        display: none !important;
+      }
+      .exam-sheet {
+        box-shadow: none;
+        border: none;
+        margin: 0;
+        padding: 10mm 12mm;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THANH CÔNG CỤ NỔI CHO IPAD & APPLE PENCIL -->
+  <header id="topToolbar" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-300 shadow-sm px-3 py-2">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      
+      <!-- Chọn Đề 1 -> 9 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1 hidden sm:inline">Chọn đề:</span>
+        <div id="examSelector" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- Bộ công cụ bút Apple Pencil -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+        <!-- Bút mực xanh -->
+        <button onclick="setTool('pen', '#1d4ed8', 2.6, 1)" id="tool-pen-blue" title="Bút mực xanh (Apple Pencil)"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold bg-white text-blue-700 shadow-sm ring-2 ring-blue-600">
+          <span class="w-3.5 h-3.5 rounded-full bg-blue-700 inline-block"></span>
+          <span class="hidden md:inline">Bút xanh</span>
+        </button>
+
+        <!-- Bút mực đen -->
+        <button onclick="setTool('pen', '#0f172a', 2.6, 1)" id="tool-pen-black" title="Bút chì / mực đen"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-slate-800 hover:bg-white">
+          <span class="w-3.5 h-3.5 rounded-full bg-slate-900 inline-block"></span>
+          <span class="hidden md:inline">Bút đen</span>
+        </button>
+
+        <!-- Bút mực đỏ -->
+        <button onclick="setTool('pen', '#dc2626', 2.6, 1)" id="tool-pen-red" title="Bút mực đỏ"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-red-600 hover:bg-white">
+          <span class="w-3.5 h-3.5 rounded-full bg-red-600 inline-block"></span>
+          <span class="hidden md:inline">Bút đỏ</span>
+        </button>
+
+        <div class="h-5 w-[1px] bg-slate-300 mx-0.5"></div>
+
+        <!-- Bút tô màu Đỏ (Bài tô màu hình học) -->
+        <button onclick="setTool('highlighter', '#ef4444', 18, 0.36)" id="tool-hl-red" title="Bút tô màu Đỏ (Hình tròn)"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-red-600 hover:bg-white">
+          <span class="w-4 h-4 rounded bg-red-400/70 border border-red-500 inline-block"></span>
+          <span class="hidden lg:inline">Tô đỏ</span>
+        </button>
+
+        <!-- Bút tô màu Xanh (Bài tô màu hình học) -->
+        <button onclick="setTool('highlighter', '#2563eb', 18, 0.36)" id="tool-hl-blue" title="Bút tô màu Xanh (Hình tam giác)"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-blue-600 hover:bg-white">
+          <span class="w-4 h-4 rounded bg-blue-400/70 border border-blue-500 inline-block"></span>
+          <span class="hidden lg:inline">Tô xanh</span>
+        </button>
+
+        <div class="h-5 w-[1px] bg-slate-300 mx-0.5"></div>
+
+        <!-- Cục tẩy -->
+        <button onclick="setTool('eraser', '#ffffff', 24, 1)" id="tool-eraser" title="Cục tẩy xóa nét"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 19H8.5l-4.8-4.8a2 2 0 010-2.8l9.9-9.9a2 2 0 012.8 0l4.9 4.9a2 2 0 010 2.8L11.5 19"/></svg>
+          <span class="hidden md:inline">Tẩy</span>
+        </button>
+
+        <!-- Hoàn tác Undo -->
+        <button onclick="undoStroke()" title="Hoàn tác nét vừa vẽ"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-slate-700 hover:bg-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9m0 0l5-5M4 9h10.5a5.5 5.5 0 015.5 5.5v0a5.5 5.5 0 01-5.5 5.5H11"/></svg>
+          <span class="hidden xl:inline">Hoàn tác</span>
+        </button>
+
+        <!-- Xóa làm lại đề -->
+        <button onclick="askClearSheet()" title="Xóa toàn bộ nét viết của đề này"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          <span class="hidden xl:inline">Làm lại</span>
+        </button>
+      </div>
+
+      <!-- Chế độ Cảm ứng iPad & Phụ huynh -->
+      <div class="flex items-center gap-1.5">
+        <!-- Nút chuyển đổi Ngón tay: Cuộn trang vs Vẽ bằng ngón tay -->
+        <button onclick="toggleTouchMode()" id="btnTouchMode" title="Chuyển chế độ ngón tay: Cuộn trang (chống chạm nhầm khi dùng Apple Pencil) hoặc Vẽ bằng ngón tay"
+          class="toolbar-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span id="touchModeIcon">✏️</span>
+          <span id="touchModeText">Bút Pencil (Ngón tay cuộn)</span>
+        </button>
+
+        <!-- Nút Đáp án ba mẹ -->
+        <button onclick="toggleAnswers()" id="btnAnswers"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100">
+          <span>👁️ Đáp án ba mẹ</span>
+        </button>
+
+        <!-- Nút Lưu ảnh / In -->
+        <button onclick="saveAsImage()" title="Lưu tờ bài làm thành ảnh PNG"
+          class="toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-white hover:bg-slate-700">
+          <span>💾 Lưu ảnh</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- TỜ GIẤY KIỂM TRA A4 -->
+  <main class="px-2 sm:px-4">
+    <div id="paperContainer" class="exam-sheet">
+      <!-- Lớp Canvas vẽ cảm ứng nằm đè lên toàn bộ tờ giấy -->
+      <canvas id="drawingCanvas"></canvas>
+
+      <!-- Phần đầu trang Word: Họ và tên, Lớp, Tiêu đề Đề -->
+      <div id="examContent">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 mb-5 text-[19px] font-semibold">
+          <div class="flex-1 min-w-[260px]">
+            Họ và tên: <span class="inline-block border-b-2 border-dotted border-slate-500 w-[68%] h-6 align-baseline"></span>
+          </div>
+          <div class="w-[180px]">
+            Lớp: <span class="inline-block border-b-2 border-dotted border-slate-500 w-[68%] h-6 align-baseline"></span>
+          </div>
+        </div>
+
+        <h1 id="examTitle" class="text-center text-2xl sm:text-[26px] font-bold tracking-wide uppercase mb-6 text-slate-900">
+          ÔN TOÁN 1
+        </h1>
+
+        <!-- Nội dung các câu hỏi của đề hiện tại sẽ được render tại đây -->
+        <div id="questionsContainer"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Thông báo nhỏ (Toast) -->
+  <div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-full text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    Đã lưu bài làm
+  </div>
+
+  <!-- Hộp thoại xác nhận xóa bài làm (Không dùng confirm/alert) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+      <div class="text-3xl mb-2">🧹</div>
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Xóa nét viết để làm lại?</h3>
+      <p class="text-sm text-slate-600 mb-5">Toàn bộ chữ viết và hình vẽ của bé trên đề này sẽ được xóa sạch.</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 px-4 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Giữ lại
+        </button>
+        <button onclick="confirmClearSheet()" class="flex-1 py-2.5 px-4 rounded-xl font-bold bg-rose-600 text-white hover:bg-rose-700">
+          Xóa làm lại
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. THƯ VIỆN HÌNH VẼ VECTOR SVG MINH HỌA SẮC NÉT CHUẨN ĐỀ THI TIỂU HỌC
+       ========================================================================= */
+    const SVG = {
+      // Nhóm gà con (8 con)
+      chicks8: () => {
+        let items = '';
+        for (let i = 0; i < 8; i++) {
+          const x = (i % 4) * 38 + 18;
+          const y = Math.floor(i / 4) * 38 + 20;
+          items += `
+            <g transform="translate(${x},${y})">
+              <ellipse cx="0" cy="4" rx="11" ry="9" fill="#fde047" stroke="#854d0e" stroke-width="1.5"/>
+              <circle cx="6" cy="-5" r="7" fill="#fde047" stroke="#854d0e" stroke-width="1.5"/>
+              <polygon points="12,-6 17,-4 12,-2" fill="#f97316"/>
+              <circle cx="8" cy="-6" r="1.3" fill="#1e293b"/>
+              <path d="M-3,13 L-3,17 M2,13 L2,17" stroke="#ea580c" stroke-width="1.5"/>
+            </g>`;
+        }
+        return `<svg viewBox="0 0 160 82" class="w-full h-24">${items}</svg>`;
+      },
+
+      // Nhóm hoa tulip (8 bông)
+      tulips8: () => {
+        let items = '';
+        for (let i = 0; i < 8; i++) {
+          const x = (i % 4) * 38 + 20;
+          const y = Math.floor(i / 4) * 38 + 16;
+          items += `
+            <g transform="translate(${x},${y})">
+              <path d="M0,4 L0,20 M0,14 Q-7,10 -8,15 M0,12 Q7,8 8,13" stroke="#16a34a" stroke-width="1.8" fill="none"/>
+              <path d="M-7,4 C-7,-6 7,-6 7,4 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="1.4"/>
+              <polygon points="-7,-1 -3,-6 0,-1 3,-6 7,-1" fill="#f43f5e"/>
+            </g>`;
+        }
+        return `<svg viewBox="0 0 160 82" class="w-full h-24">${items}</svg>`;
+      },
+
+      // Nhóm con cá (9 con)
+      fish9: () => {
+        let items = '';
+        for (let i = 0; i < 9; i++) {
+          const x = (i % 3) * 48 + 24;
+          const y = Math.floor(i / 3) * 26 + 15;
+          items += `
+            <g transform="translate(${x},${y})">
+              <ellipse cx="0" cy="0" rx="12" ry="7" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4"/>
+              <polygon points="-11,0 -18,-6 -18,6" fill="#0284c7" stroke="#0369a1" stroke-width="1.2"/>
+              <circle cx="6" cy="-2" r="1.4" fill="#0f172a"/>
+              <path d="M1,-4 Q-2,0 1,4" stroke="#0369a1" stroke-width="1.2" fill="none"/>
+            </g>`;
+        }
+        return `<svg viewBox="0 0 160 82" class="w-full h-24">${items}</svg>`;
+      },
+
+      // Nhóm con bướm (10 con)
+      butterflies10: () => {
+        let items = '';
+        for (let i = 0; i < 10; i++) {
+          const x = (i % 5) * 30 + 18;
+          const y = Math.floor(i / 5) * 38 + 20;
+          items += `
+            <g transform="translate(${x},${y})">
+              <ellipse cx="-5" cy="-3" rx="6" ry="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+              <ellipse cx="5" cy="-3" rx="6" ry="5" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+              <ellipse cx="-4" cy="4" rx="4.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="1.2"/>
+              <ellipse cx="4" cy="4" rx="4.5" ry="4" fill="#fbbf24" stroke="#78350f" stroke-width="1.2"/>
+              <line x1="0" y1="-7" x2="0" y2="8" stroke="#451a03" stroke-width="1.8"/>
+            </g>`;
+        }
+        return `<svg viewBox="0 0 160 82" class="w-full h-24">${items}</svg>`;
+      },
+
+      // Bể cá 5 con + bình 2 con thả vào (Đề 1 Câu 10a)
+      fishTankAdd: () => `
+        <svg viewBox="0 0 320 120" class="w-full max-w-[310px] h-auto border border-slate-300 rounded-lg bg-sky-50/40 p-1">
+          <!-- Bể chữ nhật có 5 con cá -->
+          <rect x="14" y="34" width="175" height="76" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <path d="M14,46 Q35,42 55,46 T95,46 T135,46 T189,46" stroke="#38bdf8" stroke-width="1.5" fill="none"/>
+          ${[
+            [45,62],[95,58],[145,64],[65,88],[125,90]
+          ].map(([cx,cy]) => `
+            <g transform="translate(${cx},${cy})">
+              <ellipse cx="0" cy="0" rx="11" ry="6" fill="#fb923c" stroke="#9a3412" stroke-width="1.3"/>
+              <polygon points="-10,0 -16,-5 -16,5" fill="#f97316"/>
+              <circle cx="5" cy="-1.5" r="1.2" fill="#0f172a"/>
+            </g>`).join('')}
+          <!-- Bình tròn nghiêng thả 2 con cá vào -->
+          <g transform="translate(235,38) rotate(-25)">
+            <circle cx="0" cy="0" r="28" fill="#bae6fd" fill-opacity="0.7" stroke="#0284c7" stroke-width="2"/>
+            <ellipse cx="-24" cy="0" rx="5" ry="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+          </g>
+          <!-- 2 con cá đang bơi xuống bể -->
+          <g transform="translate(192,42) rotate(35)">
+            <ellipse cx="0" cy="0" rx="10" ry="5.5" fill="#f43f5e" stroke="#881337" stroke-width="1.2"/>
+            <polygon points="9,0 15,-4 15,4" fill="#e11d48"/>
+          </g>
+          <g transform="translate(212,28) rotate(30)">
+            <ellipse cx="0" cy="0" rx="10" ry="5.5" fill="#f43f5e" stroke="#881337" stroke-width="1.2"/>
+            <polygon points="9,0 15,-4 15,4" fill="#e11d48"/>
+          </g>
+          <path d="M204,35 Q186,42 175,54" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
+        </svg>`,
+
+      // Chùm 5 bóng bay, 3 bóng bay đi (Đề 1 Câu 10b)
+      balloonsFlyAway: () => `
+        <svg viewBox="0 0 320 120" class="w-full max-w-[310px] h-auto border border-slate-300 rounded-lg bg-amber-50/30 p-1">
+          <!-- Tay cầm 2 quả bóng còn lại -->
+          <path d="M95,112 L95,72" stroke="#475569" stroke-width="2"/>
+          <path d="M95,72 L75,45 M95,72 L112,48" stroke="#64748b" stroke-width="1.5"/>
+          <ellipse cx="73" cy="34" rx="13" ry="16" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5"/>
+          <ellipse cx="114" cy="36" rx="13" ry="16" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/>
+          <!-- 3 quả bóng bay vút lên góc phải -->
+          <g transform="translate(195,28) rotate(18)">
+            <ellipse cx="0" cy="0" rx="12" ry="15" fill="#f43f5e" stroke="#9f1239" stroke-width="1.5"/>
+            <path d="M0,15 Q-3,26 2,34" stroke="#64748b" stroke-width="1.4" fill="none"/>
+          </g>
+          <g transform="translate(232,22) rotate(22)">
+            <ellipse cx="0" cy="0" rx="12" ry="15" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>
+            <path d="M0,15 Q-3,26 2,34" stroke="#64748b" stroke-width="1.4" fill="none"/>
+          </g>
+          <g transform="translate(268,32) rotate(25)">
+            <ellipse cx="0" cy="0" rx="12" ry="15" fill="#c084fc" stroke="#6b21a8" stroke-width="1.5"/>
+            <path d="M0,15 Q-3,26 2,34" stroke="#64748b" stroke-width="1.4" fill="none"/>
+          </g>
+          <path d="M135,62 L175,38" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <polygon points="178,36 168,37 173,44" fill="#ef4444"/>
+        </svg>`,
+
+      // Hình chiếc xe ghép tam giác + 4 hình tròn (Đề 2 Câu 5)
+      carTriangles: () => `
+        <svg viewBox="0 0 260 135" class="w-60 h-auto mx-auto">
+          <!-- Thân xe gồm 3 hình vuông chia đường chéo = 6 tam giác -->
+          <!-- Ô vuông dưới trái -->
+          <rect x="45" y="55" width="55" height="45" fill="#fef9c3" stroke="#1e293b" stroke-width="2"/>
+          <line x1="45" y1="55" x2="100" y2="100" stroke="#1e293b" stroke-width="2"/>
+          <!-- Ô vuông dưới phải -->
+          <rect x="100" y="55" width="55" height="45" fill="#dcfce7" stroke="#1e293b" stroke-width="2"/>
+          <line x1="100" y1="100" x2="155" y2="55" stroke="#1e293b" stroke-width="2"/>
+          <!-- Ô vuông trên (cabin) -->
+          <rect x="72" y="15" width="55" height="40" fill="#e0f2fe" stroke="#1e293b" stroke-width="2"/>
+          <line x1="72" y1="15" x2="127" y2="55" stroke="#1e293b" stroke-width="2"/>
+          <!-- 4 bánh xe hình tròn (2 bánh ngoài + 2 trục tròn bên trong) -->
+          <circle cx="70" cy="108" r="16" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="70" cy="108" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+          <circle cx="132" cy="108" r="16" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="132" cy="108" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="1.8"/>
+        </svg>`,
+
+      // Bù nhìn rơm (Đề 3 Câu 1)
+      scarecrowScene: () => `
+        <svg viewBox="0 0 270 190" class="w-full max-w-[270px] h-auto border border-slate-300 rounded-xl bg-amber-50/40 p-2">
+          <!-- Cột gỗ -->
+          <line x1="135" y1="25" x2="135" y2="175" stroke="#78350f" stroke-width="7"/>
+          <line x1="65" y1="78" x2="205" y2="78" stroke="#78350f" stroke-width="6"/>
+          <!-- Áo bù nhìn -->
+          <polygon points="105,68 165,68 175,132 95,132" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+          <!-- 1 Khăn quàng cổ đỏ -->
+          <path d="M112,64 Q135,74 158,64 L162,74 Q135,84 108,74 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+          <polygon points="145,72 156,72 162,98 148,96" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/>
+          <!-- Đầu rơm & 1 cái mũ -->
+          <circle cx="135" cy="46" r="18" fill="#fde047" stroke="#a16207" stroke-width="2"/>
+          <circle cx="129" cy="44" r="2" fill="#1e293b"/>
+          <circle cx="141" cy="44" r="2" fill="#1e293b"/>
+          <path d="M128,53 Q135,58 142,53" stroke="#1e293b" stroke-width="1.8" fill="none"/>
+          <!-- Mũ chóp -->
+          <ellipse cx="135" cy="30" rx="28" ry="6" fill="#d97706" stroke="#78350f" stroke-width="1.8"/>
+          <polygon points="118,30 135,8 152,30" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+          <!-- 2 con chim đậu trên hai tay -->
+          <g transform="translate(80,66)">
+            <ellipse cx="0" cy="0" rx="9" ry="6" fill="#fb7185" stroke="#881337" stroke-width="1.4"/>
+            <circle cx="6" cy="-4" r="5" fill="#fb7185" stroke="#881337" stroke-width="1.4"/>
+            <polygon points="10,-5 15,-3 10,-1" fill="#facc15"/>
+          </g>
+          <g transform="translate(190,66)">
+            <ellipse cx="0" cy="0" rx="9" ry="6" fill="#fb7185" stroke="#881337" stroke-width="1.4"/>
+            <circle cx="-6" cy="-4" r="5" fill="#fb7185" stroke="#881337" stroke-width="1.4"/>
+            <polygon points="-10,-5 -15,-3 -10,-1" fill="#facc15"/>
+          </g>
+          <!-- 5 bông hoa dưới chân -->
+          ${[42, 82, 118, 165, 215].map(fx => `
+            <g transform="translate(${fx},162)">
+              <line x1="0" y1="0" x2="0" y2="16" stroke="#16a34a" stroke-width="2"/>
+              <circle cx="0" cy="0" r="6" fill="#f472b6" stroke="#9d174d" stroke-width="1.2"/>
+              <circle cx="0" cy="0" r="2.5" fill="#facc15"/>
+            </g>`).join('')}
+        </svg>`,
+
+      // Hình vẽ chú mèo/tên lửa ghép từ tam giác và tròn (Đề 5 Câu 5)
+      catShapes: () => `
+        <svg viewBox="0 0 210 170" class="w-48 h-auto mx-auto">
+          <!-- 2 tai tam giác -->
+          <polygon points="75,42 88,16 100,42" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="110,42 122,16 135,42" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+          <!-- Đầu hình tròn -->
+          <circle cx="105" cy="62" r="25" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+          <!-- 2 mắt tròn + 1 mũi tam giác -->
+          <circle cx="96" cy="57" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+          <circle cx="114" cy="57" r="4" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+          <polygon points="101,66 109,66 105,72" fill="#f43f5e" stroke="#1e293b" stroke-width="1.5"/>
+          <!-- Thân tam giác lớn + 2 tay tam giác + đuôi tam giác = 7 tam giác, 3 hình tròn -->
+          <polygon points="105,87 65,152 145,152" fill="#bae6fd" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="84,118 52,105 74,134" fill="#fed7aa" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="126,118 158,105 136,134" fill="#fed7aa" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="145,152 178,132 165,155" fill="#fbcfe8" stroke="#1e293b" stroke-width="2"/>
+        </svg>`
+    };
+
+    /* =========================================================================
+       2. DỮ LIỆU ĐẦY ĐỦ 9 ĐỀ ÔN TOÁN LỚP 1 (ÔN TOÁN 1 -> ÔN TOÁN 9)
+       ========================================================================= */
+    const EXAMS = {
+      1: {
+        title: "ÔN TOÁN 1",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              <div class="count-card">
+                ${SVG.chicks8()}
+                <div class="box-input mt-2"><span class="parent-ans">8</span></div>
+              </div>
+              <div class="count-card">
+                ${SVG.tulips8()}
+                <div class="box-input mt-2"><span class="parent-ans">8</span></div>
+              </div>
+              <div class="count-card">
+                ${SVG.fish9()}
+                <div class="box-input mt-2"><span class="parent-ans">9</span></div>
+              </div>
+              <div class="count-card">
+                ${SVG.butterflies10()}
+                <div class="box-input mt-2"><span class="parent-ans">10</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Viết số thích hợp vào ô trống:</div>
+            <div class="flex flex-wrap items-center gap-8 mt-2">
+              <table class="seq-table">
+                <tr>
+                  <td>1</td>
+                  <td><span class="parent-ans">2</span></td>
+                  <td>3</td>
+                  <td><span class="parent-ans">4</span></td>
+                </tr>
+              </table>
+              <table class="seq-table">
+                <tr>
+                  <td>6</td>
+                  <td><span class="parent-ans">5</span></td>
+                  <td>4</td>
+                  <td><span class="parent-ans">3</span></td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Viết số:</span> &nbsp;
+                Sáu: <span class="dotted-line"><span class="parent-ans">6</span></span> &nbsp;&nbsp;
+                Chín: <span class="dotted-line"><span class="parent-ans">9</span></span>
+              </div>
+              <div>
+                <span class="font-bold">b) Đọc số:</span> &nbsp;
+                3: <span class="dotted-line"><span class="parent-ans">ba</span></span> &nbsp;&nbsp;
+                0: <span class="dotted-line"><span class="parent-ans">không</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Khoanh tròn vào số lớn nhất:</span><br/>
+                <div class="flex items-center gap-6 mt-1 text-xl font-bold pl-4">
+                  <span class="relative px-2 py-0.5"><span class="parent-ans ans-badge">Khoanh 8</span>8</span> ,
+                  <span>0</span> ,
+                  <span>2</span> ,
+                  <span>5</span>
+                </div>
+              </div>
+              <div>
+                <span class="font-bold">b) Khoanh tròn vào số bé nhất:</span><br/>
+                <div class="flex items-center gap-6 mt-1 text-xl font-bold pl-4">
+                  <span>3</span> ,
+                  <span class="relative px-2 py-0.5"><span class="parent-ans ans-badge">Khoanh 1</span>1</span> ,
+                  <span>6</span> ,
+                  <span>9</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Nối các dạng hình thích hợp vào ô bên dưới:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              <div class="flex justify-center"><div class="w-16 h-16 border-2 border-slate-900 bg-amber-100"></div></div>
+              <div class="flex justify-center"><div class="w-16 h-16 rounded-full border-2 border-slate-900 bg-rose-100"></div></div>
+              <div class="flex justify-center items-center"><div class="w-24 h-14 border-2 border-slate-900 bg-sky-100"></div></div>
+              <div class="flex justify-center">
+                <svg viewBox="0 0 80 70" class="w-20 h-16"><polygon points="40,5 75,65 5,65" fill="#dcfce7" stroke="#0f172a" stroke-width="2.5"/></svg>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-10">
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tròn
+                <span class="parent-ans ans-badge">↔ Tròn</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tam giác
+                <span class="parent-ans ans-badge">↔ Tam giác</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình vuông
+                <span class="parent-ans ans-badge">↔ Vuông</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình chữ nhật
+                <span class="parent-ans ans-badge">↔ Chữ nhật</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Nối mỗi phép tính với kết quả thích hợp:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              ${[
+                { expr: '5 + 2', ans: '7' },
+                { expr: '10 - 7', ans: '3' },
+                { expr: '1 + 7', ans: '8' },
+                { expr: '9 - 5', ans: '4' }
+              ].map(item => `
+                <div class="flex flex-col items-center">
+                  <div class="text-2xl leading-none">🐻</div>
+                  <div class="border-2 border-amber-800 bg-amber-50 rounded-lg px-3 py-1.5 font-bold text-lg w-full max-w-[110px] relative">
+                    ${item.expr}
+                    <span class="parent-ans ans-badge">→ ${item.ans}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-4 gap-4 text-center mt-11 max-w-xl mx-auto">
+              ${[3, 4, 7, 8].map(num => `
+                <div class="w-12 h-12 mx-auto rounded-full border-2 border-slate-900 flex items-center justify-center font-bold text-xl bg-white">${num}</div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 7 & Câu 8 & Câu 9 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5 question-block items-start">
+            <!-- Câu 7: Tháp số -->
+            <div>
+              <div class="q-title">Câu 7: Viết số thích hợp vào ô trống:</div>
+              <div class="flex flex-col items-center mt-2">
+                <div class="w-16 h-11 border-2 border-slate-900 flex items-center justify-center font-bold bg-white relative">
+                  <span class="parent-ans">10</span>
+                </div>
+                <div class="flex">
+                  <div class="w-16 h-11 border-2 border-t-0 border-slate-900 flex items-center justify-center font-bold bg-white">6</div>
+                  <div class="w-16 h-11 border-2 border-t-0 border-l-0 border-slate-900 flex items-center justify-center font-bold bg-white relative">
+                    <span class="parent-ans">4</span>
+                  </div>
+                </div>
+                <div class="flex">
+                  <div class="w-16 h-11 border-2 border-t-0 border-slate-900 flex items-center justify-center font-bold bg-white">5</div>
+                  <div class="w-16 h-11 border-2 border-t-0 border-l-0 border-slate-900 flex items-center justify-center font-bold bg-white">1</div>
+                  <div class="w-16 h-11 border-2 border-t-0 border-l-0 border-slate-900 flex items-center justify-center font-bold bg-white">3</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Câu 8 -->
+            <div>
+              <div class="q-title">Câu 8: Viết dấu &gt;, &lt;, = thích hợp vào ô trống:</div>
+              <div class="space-y-3 mt-3 pl-2 font-bold">
+                <div>8 - 4 <span class="box-input box-input-sm"><span class="parent-ans">=</span></span> 4</div>
+                <div>5 + 3 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 7</div>
+              </div>
+            </div>
+
+            <!-- Câu 9 -->
+            <div>
+              <div class="q-title">Câu 9: Viết số thích hợp vào ô trống:</div>
+              <div class="space-y-3 mt-3 pl-2 font-bold">
+                <div>2 + <span class="box-input box-input-sm"><span class="parent-ans">5</span></span> = 7</div>
+                <div>8 - <span class="box-input box-input-sm"><span class="parent-ans">2</span></span> = 6</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">a)</div>
+                ${SVG.fishTankAdd()}
+                <div class="flex mt-3">
+                  ${['5', '+', '2', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">b)</div>
+                ${SVG.balloonsFlyAway()}
+                <div class="flex mt-3">
+                  ${['5', '-', '3', '=', '2'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      2: {
+        title: "ÔN TOÁN 2",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Viết số thích hợp vào chỗ trống:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '⚽', count: 8 },
+                { icon: '🎃', count: 7 },
+                { icon: '🍎', count: 3 },
+                { icon: '🚙', count: 4 }
+              ].map(g => `
+                <div class="flex flex-col items-center">
+                  <div class="w-full min-h-[96px] border-2 border-slate-800 rounded-lg p-2 flex flex-wrap items-center justify-center gap-1.5 text-2xl bg-white">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="w-0.5 h-4 bg-slate-800"></div>
+                  <div class="box-input"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Viết số thích hợp vào chỗ trống:</div>
+            <div class="overflow-x-auto mt-2">
+              <table class="seq-table">
+                <tr>
+                  <td>0</td>
+                  <td>1</td>
+                  <td><span class="parent-ans">2</span></td>
+                  <td><span class="parent-ans">3</span></td>
+                  <td>4</td>
+                  <td><span class="parent-ans">5</span></td>
+                  <td><span class="parent-ans">6</span></td>
+                  <td>7</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh vào kết quả phép tính:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a/ 3 + 4 = ?</div>
+                <div class="flex gap-5 mt-1 font-semibold">
+                  <span>A. 9</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 7</span>
+                  <span>C. 5</span>
+                  <span>D. 8</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b/ 10 - 2 = ?</div>
+                <div class="flex gap-5 mt-1 font-semibold">
+                  <span>A. 6</span>
+                  <span>B. 7</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 8</span>
+                  <span>D. 9</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Khoanh vào đáp án đúng:</div>
+            <div class="space-y-2 pl-2">
+              <div>
+                <div class="font-bold">a/ Trong các số 5, 2, 8, 6, số bé nhất là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-4">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 2</span>
+                  <span>B. 8</span>
+                  <span>C. 6</span>
+                  <span>D. 5</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b/ Số “chín” viết là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-4">
+                  <span>A. 6</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 9</span>
+                  <span>C. 8</span>
+                  <span>D. 7</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Điền số vào chỗ chấm:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mt-2">
+              <div>${SVG.carTriangles()}</div>
+              <div class="space-y-3 font-semibold">
+                <div>Trong hình bên có <span class="dotted-line"><span class="parent-ans">4</span></span> hình tròn.</div>
+                <div>Trong hình bên có <span class="dotted-line"><span class="parent-ans">6</span></span> hình tam giác.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Nối phép tính với kết quả đúng:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              ${[
+                { p: '3 + 4', a: '7' },
+                { p: '8 - 3', a: '5' },
+                { p: '2 + 7', a: '9' },
+                { p: '10 - 2', a: '8' }
+              ].map(x => `
+                <div class="flex flex-col items-center">
+                  <div class="text-2xl">🐰</div>
+                  <div class="border-2 border-slate-800 rounded-lg px-3 py-1 font-bold bg-pink-50 w-full max-w-[105px] relative">
+                    ${x.p}
+                    <span class="parent-ans ans-badge">→ ${x.a}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-11 max-w-xl mx-auto">
+              ${[5, 9, 8, 7].map(n => `
+                <div class="flex flex-col items-center">
+                  <div class="w-14 h-12 border-2 border-slate-800 rounded-t-2xl flex items-center justify-center font-bold text-xl bg-amber-50">🏠 ${n}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 7 -->
+          <div class="question-block">
+            <div class="q-title">Câu 7: Viết các số 2, 7, 4, 9:</div>
+            <div class="space-y-2 pl-2 font-semibold">
+              <div>a/ Theo thứ tự từ bé đến lớn: <span class="dotted-line dotted-line-xl"><span class="parent-ans">2, 4, 7, 9</span></span></div>
+              <div>b/ Theo thứ tự từ lớn đến bé: <span class="dotted-line dotted-line-xl"><span class="parent-ans">9, 7, 4, 2</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 8 & Câu 9 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 question-block">
+            <div>
+              <div class="q-title">Câu 8: Tính:</div>
+              <div class="space-y-2 pl-2 font-bold">
+                <div>a) 5 + 4 = <span class="dotted-line"><span class="parent-ans">9</span></span></div>
+                <div>b) 7 - 3 + 2 = <span class="dotted-line"><span class="parent-ans">6</span></span></div>
+              </div>
+            </div>
+            <div>
+              <div class="q-title">Câu 9: Số:</div>
+              <div class="space-y-2 pl-2 font-bold">
+                <div>a) 9 - <span class="dotted-line"><span class="parent-ans">3</span></span> = 6</div>
+                <div>b) <span class="dotted-line"><span class="parent-ans">5</span></span> + 4 = 9</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">a/</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-sky-50/50 text-center">
+                  <div class="text-2xl tracking-wider">🦆 🦆 🦆 🦆 🦆 &nbsp;&nbsp; ⬅️ 🦆 🦆 🦆</div>
+                  <div class="text-xs text-slate-600 mt-1">(5 con vịt dưới ao và 3 con vịt trên bờ đang đi xuống)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['5', '+', '3', '=', '8'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">b/</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-emerald-50/40 text-center">
+                  <div class="text-2xl tracking-wider">🐦 🐦 🐦 🐦 🐦 &nbsp;&nbsp; ➡️ 🕊️ 🕊️ 🕊️</div>
+                  <div class="text-xs text-slate-600 mt-1">(5 con chim đậu trên cành và 3 con chim bay đi)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['5', '-', '3', '=', '2'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      3: {
+        title: "ÔN TOÁN 3",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Viết số thích hợp vào chỗ trống?</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mt-2">
+              <div class="flex justify-center">${SVG.scarecrowScene()}</div>
+              <div class="grid grid-cols-2 gap-3">
+                ${[
+                  { label: '🧣 Khăn quàng', val: 1 },
+                  { label: '🐦 Con chim', val: 2 },
+                  { label: '🎩 Cái mũ', val: 1 },
+                  { label: '🌸 Bông hoa', val: 5 }
+                ].map(item => `
+                  <div class="flex items-center gap-2 border border-slate-300 rounded-lg p-2 bg-white">
+                    <span class="text-base font-semibold flex-1">${item.label}</span>
+                    <div class="box-input box-input-sm"><span class="parent-ans">${item.val}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Viết số thích hợp vào ô trống?</div>
+            <div class="overflow-x-auto mt-2">
+              <table class="seq-table">
+                <tr>
+                  <td>10</td>
+                  <td><span class="parent-ans">9</span></td>
+                  <td>8</td>
+                  <td>7</td>
+                  <td><span class="parent-ans">6</span></td>
+                  <td><span class="parent-ans">5</span></td>
+                  <td>4</td>
+                  <td><span class="parent-ans">3</span></td>
+                  <td>2</td>
+                  <td>1</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh tròn vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) 3 + 4 = ?</div>
+                <div class="flex gap-6 mt-1 font-semibold">
+                  <span>A. 9</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 7</span>
+                  <span>C. 5</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) 4 + 2 - 2 = ?</div>
+                <div class="flex gap-6 mt-1 font-semibold">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 4</span>
+                  <span>B. 5</span>
+                  <span>C. 3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Viết và đọc số?</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Viết số:</span> &nbsp;
+                Tám: <span class="dotted-line"><span class="parent-ans">8</span></span> &nbsp;
+                Mười: <span class="dotted-line"><span class="parent-ans">10</span></span>
+              </div>
+              <div>
+                <span class="font-bold">b) Đọc số:</span> &nbsp;
+                7: <span class="dotted-line"><span class="parent-ans">bảy</span></span> &nbsp;
+                3: <span class="dotted-line"><span class="parent-ans">ba</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5: Tô màu trực tiếp -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Tô màu <span class="text-red-600">đỏ</span> đồ vật có dạng hình tròn. Tô màu <span class="text-blue-600">xanh</span> đồ vật có dạng hình tam giác?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3 text-center">
+              <!-- Lá cờ tam giác -->
+              <div class="border border-slate-300 rounded-lg p-3 flex flex-col items-center relative">
+                <svg viewBox="0 0 100 90" class="w-24 h-20">
+                  <line x1="20" y1="10" x2="20" y2="85" stroke="#0f172a" stroke-width="3"/>
+                  <polygon points="20,12 88,35 20,58" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                </svg>
+                <span class="text-sm font-semibold mt-1">Lá cờ</span>
+                <span class="parent-ans ans-badge" style="color:#2563eb;border-color:#2563eb;">Tô xanh</span>
+              </div>
+              <!-- Miếng pizza tam giác -->
+              <div class="border border-slate-300 rounded-lg p-3 flex flex-col items-center relative">
+                <svg viewBox="0 0 100 90" class="w-24 h-20">
+                  <polygon points="50,12 85,78 15,78" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                  <path d="M18,70 Q50,75 82,70" stroke="#0f172a" stroke-width="2" fill="none"/>
+                  <circle cx="48" cy="45" r="4" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+                  <circle cx="40" cy="62" r="4" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+                  <circle cx="60" cy="60" r="4" fill="none" stroke="#0f172a" stroke-width="1.8"/>
+                </svg>
+                <span class="text-sm font-semibold mt-1">Miếng bánh</span>
+                <span class="parent-ans ans-badge" style="color:#2563eb;border-color:#2563eb;">Tô xanh</span>
+              </div>
+              <!-- Đồng hồ tròn -->
+              <div class="border border-slate-300 rounded-lg p-3 flex flex-col items-center relative">
+                <svg viewBox="0 0 100 90" class="w-24 h-20">
+                  <circle cx="50" cy="45" r="34" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                  <line x1="50" y1="45" x2="50" y2="24" stroke="#0f172a" stroke-width="2.5"/>
+                  <line x1="50" y1="45" x2="66" y2="45" stroke="#0f172a" stroke-width="2.5"/>
+                </svg>
+                <span class="text-sm font-semibold mt-1">Đồng hồ</span>
+                <span class="parent-ans ans-badge">Tô đỏ</span>
+              </div>
+              <!-- Quyển sách chữ nhật -->
+              <div class="border border-slate-300 rounded-lg p-3 flex flex-col items-center relative">
+                <svg viewBox="0 0 100 90" class="w-24 h-20">
+                  <rect x="16" y="18" width="68" height="54" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+                  <line x1="50" y1="18" x2="50" y2="72" stroke="#0f172a" stroke-width="2"/>
+                </svg>
+                <span class="text-sm font-semibold mt-1">Quyển vở</span>
+                <span class="parent-ans ans-badge" style="color:#64748b;border-color:#94a3b8;">Không tô</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Tính?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>6 + 3 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">9</span></span></div>
+              <div>7 - 4 + 5 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">8</span></span></div>
+              <div>10 - 7 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">3</span></span></div>
+              <div>9 - 6 + 4 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">7</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 7 & Câu 8 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 question-block">
+            <div>
+              <div class="q-title">Câu 7: Viết các số 2, 7, 4, 9:</div>
+              <div class="space-y-2 pl-2 font-semibold">
+                <div>a) Từ bé đến lớn: <span class="dotted-line dotted-line-lg"><span class="parent-ans">2, 4, 7, 9</span></span></div>
+                <div>b) Từ lớn đến bé: <span class="dotted-line dotted-line-lg"><span class="parent-ans">9, 7, 4, 2</span></span></div>
+              </div>
+            </div>
+            <div>
+              <div class="q-title">Câu 8: Đúng ghi Đ, sai ghi S:</div>
+              <div class="space-y-2 pl-2 font-bold">
+                <div>a) 6 + 3 = 9 <span class="box-input box-input-sm"><span class="parent-ans">Đ</span></span></div>
+                <div>b) 8 - 1 = 5 <span class="box-input box-input-sm"><span class="parent-ans">S</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Viết dấu &gt;, &lt;, = thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>9 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 6</div>
+              <div>5 + 3 <span class="box-input box-input-sm"><span class="parent-ans">=</span></span> 8</div>
+              <div>4 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 8</div>
+              <div>10 - 3 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 4 + 2</div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">a)</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-rose-50/40 text-center">
+                  <div class="text-2xl">🏺(🌷🌷🌷🌷) &nbsp;+&nbsp; 🏺(🌷🌷)</div>
+                  <div class="text-xs text-slate-600 mt-1">(Lọ thứ nhất có 4 bông hoa, lọ thứ hai có 2 bông hoa)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['4', '+', '2', '=', '6'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">b)</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-emerald-50/40 text-center">
+                  <div class="text-2xl">🐇 🐇 🐇 🐇 &nbsp;&nbsp; ➡️ 🐇 🐇 🐇 🐇 🐇</div>
+                  <div class="text-xs text-slate-600 mt-1">(Có 9 chú thỏ, 5 chú thỏ chạy đi còn lại 4 chú thỏ)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['9', '-', '5', '=', '4'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      4: {
+        title: "ÔN TOÁN 4",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '🎈', count: 7 },
+                { icon: '🥕', count: 4 },
+                { icon: '🧢', count: 8 },
+                { icon: '👟', count: 7 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[82px] flex flex-wrap items-center justify-center gap-1.5 text-2xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="box-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Viết số thích hợp vào ô trống:</div>
+            <div class="flex flex-wrap items-center gap-8 mt-2">
+              <table class="seq-table">
+                <tr>
+                  <td>2</td>
+                  <td><span class="parent-ans">3</span></td>
+                  <td>4</td>
+                  <td><span class="parent-ans">5</span></td>
+                </tr>
+              </table>
+              <table class="seq-table">
+                <tr>
+                  <td>9</td>
+                  <td><span class="parent-ans">8</span></td>
+                  <td>7</td>
+                  <td><span class="parent-ans">6</span></td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Viết số:</span> &nbsp;
+                Chín: <span class="dotted-line"><span class="parent-ans">9</span></span> &nbsp;&nbsp;
+                Bốn: <span class="dotted-line"><span class="parent-ans">4</span></span>
+              </div>
+              <div>
+                <span class="font-bold">b) Đọc số:</span> &nbsp;
+                10: <span class="dotted-line"><span class="parent-ans">mười</span></span> &nbsp;&nbsp;
+                6: <span class="dotted-line"><span class="parent-ans">sáu</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Nối các dạng hình thích hợp vào ô bên dưới:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              <div class="flex justify-center"><div class="w-16 h-16 rounded-full border-2 border-slate-900 flex items-center justify-center text-2xl bg-amber-50">🕒</div></div>
+              <div class="flex justify-center"><div class="w-16 h-16 border-2 border-slate-900 bg-sky-100"></div></div>
+              <div class="flex justify-center items-center"><div class="w-24 h-14 border-2 border-slate-900 bg-purple-100"></div></div>
+              <div class="flex justify-center">
+                <svg viewBox="0 0 80 70" class="w-20 h-16"><polygon points="40,5 75,65 5,65" fill="#fef08a" stroke="#0f172a" stroke-width="2.5"/></svg>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-10">
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tam giác
+                <span class="parent-ans ans-badge">↔ Tam giác</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình vuông
+                <span class="parent-ans ans-badge">↔ Vuông</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình chữ nhật
+                <span class="parent-ans ans-badge">↔ Chữ nhật</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tròn
+                <span class="parent-ans ans-badge">↔ Đồng hồ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Tính:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>3 + 6 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">9</span></span></div>
+              <div>6 + 4 - 7 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">3</span></span></div>
+              <div>9 - 5 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">4</span></span></div>
+              <div>10 - 5 + 0 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">5</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Khoanh tròn vào số lớn nhất:</span>
+                <div class="flex gap-6 mt-1 font-bold text-xl pl-4">
+                  <span>4</span> , <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh 7</span>7</span> , <span>3</span> , <span>1</span>
+                </div>
+              </div>
+              <div>
+                <span class="font-bold">b) Khoanh tròn vào số bé nhất:</span>
+                <div class="flex gap-6 mt-1 font-bold text-xl pl-4">
+                  <span>4</span> , <span>7</span> , <span>3</span> , <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh 1</span>1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 7 -->
+          <div class="question-block">
+            <div class="q-title">Câu 7: Viết dấu &gt;, &lt;, = thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>9 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 4</div>
+              <div>8 + 1 <span class="box-input box-input-sm"><span class="parent-ans">=</span></span> 9</div>
+              <div>3 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 5</div>
+              <div>8 - 4 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 10 - 4</div>
+            </div>
+          </div>
+
+          <!-- Câu 8 -->
+          <div class="question-block">
+            <div class="q-title">Câu 8: Số:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mt-2">
+              <div class="flex justify-center">
+                <svg viewBox="0 0 180 95" class="w-44 h-auto">
+                  <rect x="15" y="10" width="75" height="75" fill="#e0f2fe" stroke="#0f172a" stroke-width="2"/>
+                  <rect x="90" y="10" width="75" height="75" fill="#fef9c3" stroke="#0f172a" stroke-width="2"/>
+                  <line x1="15" y1="10" x2="90" y2="85" stroke="#0f172a" stroke-width="2"/>
+                  <line x1="90" y1="85" x2="165" y2="10" stroke="#0f172a" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="space-y-3 font-semibold">
+                <div>Có <span class="dotted-line"><span class="parent-ans">2</span></span> hình vuông.</div>
+                <div>Có <span class="dotted-line"><span class="parent-ans">4</span></span> hình tam giác.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">a.</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-pink-50/40 text-center">
+                  <div class="text-2xl">🦋 🦋 🦋 🦋 🦋 &nbsp;&nbsp; ⬅️ 🦋 🦋</div>
+                  <div class="text-xs text-slate-600 mt-1">(5 con bướm đậu trên hoa và 2 con bướm bay tới)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['5', '+', '2', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">b.</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-sky-50/40 text-center">
+                  <div class="text-2xl">🎈 🎈 🎈 🎈 &nbsp;&nbsp; ↗️ 🎈 🎈</div>
+                  <div class="text-xs text-slate-600 mt-1">(Có 6 quả bóng bay, 2 quả bóng tuột tay bay lên)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['6', '-', '2', '=', '4'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      5: {
+        title: "ÔN TOÁN 5",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '🍓', count: 6 },
+                { icon: '🐝', count: 9 },
+                { icon: '✏️', count: 5 },
+                { icon: '🌼', count: 10 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[82px] flex flex-wrap items-center justify-center gap-1.5 text-2xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="box-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Khoanh vào chữ cái đặt trước câu trả lời đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a. <span class="box-input box-input-sm"></span> + 4 = 8</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-2">
+                  <span>A. 5</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 4</span>
+                  <span>C. 3</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b. 10 - 8 = <span class="box-input box-input-sm"></span></div>
+                <div class="flex gap-6 mt-1 font-semibold pl-2">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 2</span>
+                  <span>B. 4</span>
+                  <span>C. 6</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh vào chữ cái đặt trước đáp án đúng:</div>
+            <div class="space-y-2 pl-2">
+              <div>
+                <div class="font-bold">a. Trong các số 10, 1, 4, 9. Số bé nhất là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-4">
+                  <span>A. 10</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 1</span>
+                  <span>C. 4</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b. Trong các số 10, 5, 0, 8. Số lớn nhất là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-4">
+                  <span>A. 0</span>
+                  <span>B. 8</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Đúng ghi Đ, sai ghi S:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>3 + 4 = 10 <span class="box-input box-input-sm"><span class="parent-ans">S</span></span></div>
+              <div>9 &lt; 7 <span class="box-input box-input-sm"><span class="parent-ans">S</span></span></div>
+              <div>8 - 4 = 4 <span class="box-input box-input-sm"><span class="parent-ans">Đ</span></span></div>
+              <div>9 - 2 &gt; 5 <span class="box-input box-input-sm"><span class="parent-ans">Đ</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Hình vẽ bên có:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mt-2">
+              <div>${SVG.catShapes()}</div>
+              <div class="space-y-3 font-semibold">
+                <div><span class="dotted-line"><span class="parent-ans">7</span></span> hình tam giác</div>
+                <div><span class="dotted-line"><span class="parent-ans">3</span></span> hình tròn</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 & Câu 7 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Tính:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>7 + 2 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">9</span></span></div>
+              <div>2 + 3 + 1 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">6</span></span></div>
+              <div>10 - 5 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">5</span></span></div>
+              <div>8 - 4 - 3 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">1</span></span></div>
+            </div>
+          </div>
+
+          <div class="question-block">
+            <div class="q-title">Câu 7: Tính:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2 font-bold">
+              <div>9 - 5 + 0 = <span class="dotted-line"><span class="parent-ans">4</span></span></div>
+              <div>8 - 8 + 7 = <span class="dotted-line"><span class="parent-ans">7</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 8 -->
+          <div class="question-block">
+            <div class="q-title">Câu 8: Nối phép tính với kết quả thích hợp:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              ${[
+                { p: '1 + 5', a: '6' },
+                { p: '8 - 4', a: '4' },
+                { p: '3 + 7', a: '10' },
+                { p: '6 - 6', a: '0' }
+              ].map(x => `
+                <div class="border-2 border-slate-800 rounded-lg py-2 font-bold bg-sky-50 relative">
+                  ${x.p}
+                  <span class="parent-ans ans-badge">→ ${x.a}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-4 gap-4 text-center mt-10 max-w-xl mx-auto">
+              ${[4, 6, 0, 10].map(n => `
+                <div class="w-12 h-12 mx-auto rounded-full border-2 border-slate-900 flex items-center justify-center font-bold text-xl bg-white">${n}</div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 9 & Câu 10 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 question-block">
+            <div>
+              <div class="q-title">Câu 9: Viết phép tính thích hợp:</div>
+              <div class="border border-slate-300 rounded-lg p-3 bg-sky-50/40 text-center">
+                <div class="text-2xl">🐤🐤🐤🐤🐤🐤 &nbsp;&nbsp; ⬅️ 🦢</div>
+                <div class="text-xs text-slate-600 mt-1">(6 chú vịt con bơi dưới ao và 1 vịt mẹ trên bờ đi xuống)</div>
+              </div>
+              <div class="flex justify-center mt-3">
+                ${['6', '+', '1', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div class="q-title">Câu 10: Trong các số 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. Em hãy lấy số bé nhất cộng với 5. Hãy viết phép tính đó:</div>
+              <div class="flex justify-center mt-4">
+                ${['0', '+', '5', '=', '5'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      6: {
+        title: "ÔN TOÁN 6",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-3 gap-4 mt-2 max-w-2xl mx-auto">
+              ${[
+                { icon: '🐦', count: 6 },
+                { icon: '🎄', count: 1 },
+                { icon: '⛄', count: 2 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[78px] flex flex-wrap items-center justify-center gap-2 text-3xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="box-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Khoanh vào chữ cái đặt trước kết quả đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) 5 + 5 có kết quả là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 8</span>
+                  <span>B. 9</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 10</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) 7 - 4 có kết quả là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 3</span>
+                  <span>B. 7</span>
+                  <span>C. 8</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh vào chữ cái đặt trước câu trả lời đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Số 6 đọc là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. Chín</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. Sáu</span>
+                  <span>C. Sáo</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Số “Bảy” viết là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 3</span>
+                  <span>B. 4</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 7</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Trong các số: 7, 4, 2. Số nào là số bé nhất?</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 2</span>
+                  <span>B. 3</span>
+                  <span>C. 4</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Số cần điền vào ô trống là: <span class="box-input box-input-sm">?</span> &gt; 6</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 6</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B/C</span>B. 7</span>
+                  <span>C. 8</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Trong các hình sau, hình tam giác là hình nào?</div>
+                <div class="flex items-center gap-6 mt-2 pl-3 font-semibold">
+                  <div class="flex items-center gap-1">A. <div class="w-8 h-8 border-2 border-slate-900"></div></div>
+                  <div class="flex items-center gap-1 relative">
+                    <span class="parent-ans ans-badge">Khoanh B</span>
+                    B. <svg viewBox="0 0 40 36" class="w-9 h-8"><polygon points="20,3 37,33 3,33" fill="none" stroke="#0f172a" stroke-width="2.5"/></svg>
+                  </div>
+                  <div class="flex items-center gap-1">C. <div class="w-8 h-8 rounded-full border-2 border-slate-900"></div></div>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Hình vẽ dưới đây có mấy hình vuông?</div>
+                <div class="flex items-center gap-5 mt-2 pl-3">
+                  <svg viewBox="0 0 90 46" class="w-24 h-12">
+                    <rect x="4" y="4" width="40" height="38" fill="#fef08a" stroke="#0f172a" stroke-width="2.2"/>
+                    <rect x="44" y="4" width="40" height="38" fill="#bae6fd" stroke="#0f172a" stroke-width="2.2"/>
+                  </svg>
+                  <div class="flex gap-4 font-semibold">
+                    <span>A. 1 hình</span>
+                    <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 2 hình</span>
+                    <span>C. 3 hình</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Số còn thiếu trong dãy số 1, 3, …., 7, 9 là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 0</span>
+                  <span>B. 4</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 5</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Dấu thích hợp điền vào ô trống là: 6 - 5 <span class="box-input box-input-sm">?</span> 2</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. &lt;</span>
+                  <span>B. &gt;</span>
+                  <span>C. =</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 7 & Câu 8 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 question-block">
+            <div>
+              <div class="q-title">Câu 7: Điền số thích hợp vào ô trống:</div>
+              <div class="space-y-2 pl-2 font-semibold">
+                <div>Hai con mèo có <span class="dotted-line"><span class="parent-ans">8</span></span> cái chân.</div>
+                <div>Hai con gà có <span class="dotted-line"><span class="parent-ans">4</span></span> cái chân.</div>
+              </div>
+            </div>
+            <div>
+              <div class="q-title">Câu 8: Tính:</div>
+              <div class="grid grid-cols-2 gap-2 pl-2 font-bold">
+                <div>3 + 6 + 1 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">10</span></span></div>
+                <div>9 - 6 + 2 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">5</span></span></div>
+                <div>4 + 2 + 2 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">8</span></span></div>
+                <div>10 - 5 + 1 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">6</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Xếp các số 4, 9, 2, 7 theo thứ tự:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2 font-semibold">
+              <div>Từ bé đến lớn: <span class="dotted-line dotted-line-lg"><span class="parent-ans">2, 4, 7, 9</span></span></div>
+              <div>Từ lớn đến bé: <span class="dotted-line dotted-line-lg"><span class="parent-ans">9, 7, 4, 2</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-amber-50/40 font-semibold text-base">
+                  <div>a) Có: 4 cái kẹo</div>
+                  <div>&nbsp;&nbsp;&nbsp;Thêm: 3 cái kẹo</div>
+                  <div>&nbsp;&nbsp;&nbsp;Có tất cả: .... cái kẹo?</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['4', '+', '3', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-rose-50/40 text-center">
+                  <div class="text-2xl">🌳 (🍎 🍎 🍎) &nbsp;&nbsp; ⬇️ 🍎</div>
+                  <div class="text-xs text-slate-600 mt-1">(Trên cây có 4 quả táo, rụng 1 quả táo còn lại 3 quả)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['4', '-', '1', '=', '3'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      7: {
+        title: "ÔN TOÁN 7",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '🎈', count: 5 },
+                { icon: '🐟', count: 7 },
+                { icon: '🎒', count: 3 },
+                { icon: '⭐', count: 9 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[82px] flex flex-wrap items-center justify-center gap-1.5 text-2xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="box-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Viết số thích hợp vào ô trống:</div>
+            <div class="flex flex-wrap items-center gap-8 mt-2">
+              <table class="seq-table">
+                <tr>
+                  <td><span class="parent-ans">0</span></td>
+                  <td>1</td>
+                  <td><span class="parent-ans">2</span></td>
+                  <td>3</td>
+                </tr>
+              </table>
+              <table class="seq-table">
+                <tr>
+                  <td>8</td>
+                  <td><span class="parent-ans">7</span></td>
+                  <td>6</td>
+                  <td><span class="parent-ans">5</span></td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Viết số:</span> &nbsp;
+                Ba: <span class="dotted-line"><span class="parent-ans">3</span></span> &nbsp;&nbsp;
+                Năm: <span class="dotted-line"><span class="parent-ans">5</span></span>
+              </div>
+              <div>
+                <span class="font-bold">b) Đọc số:</span> &nbsp;
+                6: <span class="dotted-line"><span class="parent-ans">sáu</span></span> &nbsp;&nbsp;
+                4: <span class="dotted-line"><span class="parent-ans">bốn</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Nối các dạng hình thích hợp vào ô bên dưới:</div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-2">
+              <div class="flex justify-center">
+                <svg viewBox="0 0 80 70" class="w-20 h-16"><polygon points="40,5 75,65 5,65" fill="#fde047" stroke="#0f172a" stroke-width="2.5"/></svg>
+              </div>
+              <div class="flex justify-center"><div class="w-16 h-16 rounded-full border-2 border-slate-900 bg-rose-100"></div></div>
+              <div class="flex justify-center"><div class="w-16 h-16 border-2 border-slate-900 bg-emerald-100"></div></div>
+              <div class="flex justify-center items-center"><div class="w-24 h-14 border-2 border-slate-900 bg-sky-100"></div></div>
+            </div>
+            <div class="grid grid-cols-4 gap-3 text-center mt-10">
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình vuông
+                <span class="parent-ans ans-badge">↔ Vuông</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tròn
+                <span class="parent-ans ans-badge">↔ Tròn</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình chữ nhật
+                <span class="parent-ans ans-badge">↔ Chữ nhật</span>
+              </div>
+              <div class="border-2 border-slate-800 rounded-lg py-2 px-1 font-bold text-base bg-white relative">
+                Hình tam giác
+                <span class="parent-ans ans-badge">↔ Tam giác</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Tính:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>4 + 4 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">8</span></span></div>
+              <div>5 + 5 - 4 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">6</span></span></div>
+              <div>9 - 6 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">3</span></span></div>
+              <div>3 + 4 - 2 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">5</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Khoanh tròn vào số lớn nhất:</span>
+                <div class="flex gap-6 mt-1 font-bold text-xl pl-4">
+                  <span>3</span> , <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh 8</span>8</span> , <span>2</span> , <span>7</span>
+                </div>
+              </div>
+              <div>
+                <span class="font-bold">b) Khoanh tròn vào số bé nhất:</span>
+                <div class="flex gap-6 mt-1 font-bold text-xl pl-4">
+                  <span>10</span> , <span>7</span> , <span>9</span> , <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh 1</span>1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 7 -->
+          <div class="question-block">
+            <div class="q-title">Câu 7: Viết dấu &gt;, &lt;, = thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>6 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 7</div>
+              <div>7 - 2 <span class="box-input box-input-sm"><span class="parent-ans">=</span></span> 4 + 1</div>
+              <div>2 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 7</div>
+              <div>10 - 6 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 10 - 4</div>
+            </div>
+          </div>
+
+          <!-- Câu 8 -->
+          <div class="question-block">
+            <div class="q-title">Câu 8: Số: Hình bên:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center mt-2">
+              <div class="flex justify-center">
+                <svg viewBox="0 0 240 95" class="w-56 h-auto">
+                  <!-- Hình chữ nhật chia đường chéo (2 tam giác + 1 chữ nhật) -->
+                  <rect x="10" y="15" width="75" height="55" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+                  <line x1="10" y1="15" x2="85" y2="70" stroke="#0f172a" stroke-width="2"/>
+                  <!-- 1 tam giác rời -->
+                  <polygon points="105,70 130,20 155,70" fill="#dcfce7" stroke="#0f172a" stroke-width="2"/>
+                  <!-- Xe hình chữ nhật + 2 bánh tròn -->
+                  <rect x="168" y="30" width="60" height="35" fill="#bae6fd" stroke="#0f172a" stroke-width="2"/>
+                  <circle cx="182" cy="72" r="9" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
+                  <circle cx="214" cy="72" r="9" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="space-y-3 font-semibold">
+                <div>Có <span class="dotted-line"><span class="parent-ans">3</span></span> hình tam giác.</div>
+                <div>Có <span class="dotted-line"><span class="parent-ans">2</span></span> hình chữ nhật.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">a.</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-rose-50/40 text-center">
+                  <div class="text-2xl">🍽️(🍓🍓🍓) &nbsp;&nbsp; 🍽️(🍓🍓🍓🍓🍓)</div>
+                  <div class="text-xs text-slate-600 mt-1">(Đĩa có 3 quả dâu tây và đĩa có 5 quả dâu tây)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['3', '+', '5', '=', '8'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full text-left font-bold mb-1">b.</div>
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-sky-50/40 text-center">
+                  <div class="text-2xl">🦆 🦆 🦆 🦆 &nbsp;&nbsp; ⬅️ 🦆 🦆</div>
+                  <div class="text-xs text-slate-600 mt-1">(4 con vịt dưới ao và 2 con vịt trên bờ đi tới)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['4', '+', '2', '=', '6'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      8: {
+        title: "ÔN TOÁN 8",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '🌶️', count: 3 },
+                { icon: '🎃', count: 4 },
+                { icon: '🍆', count: 1 },
+                { icon: '🥕', count: 8 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[82px] flex flex-wrap items-center justify-center gap-1.5 text-2xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="circle-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2: Khoanh vào chữ cái đặt trước kết quả đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) 6 - 2 có kết quả là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 4</span>
+                  <span>B. 5</span>
+                  <span>C. 7</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) 3 + 5 có kết quả là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 7</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 8</span>
+                  <span>C. 9</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh vào chữ cái đặt trước câu trả lời đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Số 5 đọc là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. Năn</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. Năm</span>
+                  <span>C. Năng</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Số “Chín” viết là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 6</span>
+                  <span>B. 8</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 9</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 -->
+          <div class="question-block">
+            <div class="q-title">Câu 4: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Trong các số: 4, 7, 3. Số nào là số lớn nhất?</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 4</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 7</span>
+                  <span>C. 3</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Số cần điền vào ô trống là: <span class="box-input box-input-sm">?</span> &lt; 5</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh A</span>A. 4</span>
+                  <span>B. 5</span>
+                  <span>C. 6</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 5 -->
+          <div class="question-block">
+            <div class="q-title">Câu 5: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Trong các hình sau, hình vuông là hình nào?</div>
+                <div class="flex items-center gap-6 mt-2 pl-3 font-semibold">
+                  <div class="flex items-center gap-1">A. <div class="w-8 h-8 rounded-full border-2 border-slate-900"></div></div>
+                  <div class="flex items-center gap-1 relative">
+                    <span class="parent-ans ans-badge">Khoanh B</span>
+                    B. <div class="w-8 h-8 border-2 border-slate-900"></div>
+                  </div>
+                  <div class="flex items-center gap-1">C. <svg viewBox="0 0 40 36" class="w-9 h-8"><polygon points="20,3 37,33 3,33" fill="none" stroke="#0f172a" stroke-width="2.5"/></svg></div>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Hình vẽ dưới đây có mấy hình tam giác?</div>
+                <div class="flex items-center gap-4 mt-2 pl-3">
+                  <svg viewBox="0 0 110 46" class="w-28 h-12">
+                    <polygon points="5,42 25,6 45,42" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+                    <polygon points="45,42 25,6 65,6" fill="#bae6fd" stroke="#0f172a" stroke-width="2"/>
+                    <polygon points="45,42 65,6 85,42" fill="#fbcfe8" stroke="#0f172a" stroke-width="2"/>
+                  </svg>
+                  <div class="flex gap-3 font-semibold text-base">
+                    <span>A. 1 hình</span>
+                    <span>B. 2 hình</span>
+                    <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 3 hình</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Khoanh vào đáp án đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) Số còn thiếu trong dãy 0, 2, 4, …, 8 là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 5</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 6</span>
+                  <span>C. 7</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Dấu thích hợp điền vào ô trống là: 7 <span class="box-input box-input-sm">?</span> 2 + 5</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. &lt;</span>
+                  <span>B. &gt;</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. =</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 7 & Câu 8 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 question-block">
+            <div>
+              <div class="q-title">Câu 7: Điền số thích hợp vào ô trống:</div>
+              <div class="space-y-2 pl-2 font-semibold">
+                <div>Hai con chim có <span class="dotted-line"><span class="parent-ans">4</span></span> cái cánh.</div>
+                <div>Ba con vịt có <span class="dotted-line"><span class="parent-ans">6</span></span> cái chân.</div>
+              </div>
+            </div>
+            <div>
+              <div class="q-title">Câu 8: Tính:</div>
+              <div class="grid grid-cols-2 gap-2 pl-2 font-bold">
+                <div>1 + 3 + 2 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">6</span></span></div>
+                <div>7 - 2 - 3 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">2</span></span></div>
+                <div>2 + 2 + 4 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">8</span></span></div>
+                <div>10 - 5 + 0 = <span class="dotted-line" style="min-width:48px"><span class="parent-ans">5</span></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Xếp các số 8, 7, 1, 4 theo thứ tự:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2 font-semibold">
+              <div>Từ bé đến lớn: <span class="dotted-line dotted-line-lg"><span class="parent-ans">1, 4, 7, 8</span></span></div>
+              <div>Từ lớn đến bé: <span class="dotted-line dotted-line-lg"><span class="parent-ans">8, 7, 4, 1</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+              <div class="flex flex-col items-center">
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-orange-50/40 font-semibold text-base">
+                  <div>a) Có: 5 quả cam</div>
+                  <div>&nbsp;&nbsp;&nbsp;Cho: 2 quả cam</div>
+                  <div>&nbsp;&nbsp;&nbsp;Còn lại: … quả cam?</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['5', '-', '2', '=', '3'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="flex flex-col items-center">
+                <div class="w-full border border-slate-300 rounded-lg p-3 bg-yellow-50/50 text-center">
+                  <div class="text-2xl">🐤 🐤 🐤 🐤 &nbsp;&nbsp;|&nbsp;&nbsp; 🐤 🐤 🐤</div>
+                  <div class="text-xs text-slate-600 mt-1">(Bên trái có 4 gà con, bên phải có 3 gà con)</div>
+                </div>
+                <div class="flex mt-3">
+                  ${['4', '+', '3', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      9: {
+        title: "ÔN TOÁN 9",
+        html: `
+          <!-- Câu 1 -->
+          <div class="question-block">
+            <div class="q-title">Câu 1: Viết Số?</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
+              ${[
+                { icon: '🍎', count: 3 },
+                { icon: '🌸', count: 5 },
+                { icon: '⭐', count: 6 },
+                { icon: '⚽', count: 9 }
+              ].map(g => `
+                <div class="count-card">
+                  <div class="min-h-[82px] flex flex-wrap items-center justify-center gap-1.5 text-2xl">
+                    ${Array(g.count).fill(`<span>${g.icon}</span>`).join('')}
+                  </div>
+                  <div class="box-input mt-2"><span class="parent-ans">${g.count}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Câu 2 -->
+          <div class="question-block">
+            <div class="q-title">Câu 2:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2">
+              <div>
+                <span class="font-bold">a) Viết số:</span> &nbsp;
+                Bốn: <span class="dotted-line"><span class="parent-ans">4</span></span> &nbsp;&nbsp;
+                Tám: <span class="dotted-line"><span class="parent-ans">8</span></span>
+              </div>
+              <div>
+                <span class="font-bold">b) Đọc số:</span> &nbsp;
+                7: <span class="dotted-line"><span class="parent-ans">bảy</span></span> &nbsp;&nbsp;
+                3: <span class="dotted-line"><span class="parent-ans">ba</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 3 -->
+          <div class="question-block">
+            <div class="q-title">Câu 3: Khoanh tròn vào chữ đặt trước câu trả lời đúng:</div>
+            <div class="space-y-2 pl-2">
+              <div>
+                <div class="font-bold">a) Trong các số: 8, 1, 7, 5 số lớn nhất là:</div>
+                <div class="flex gap-8 mt-1 font-semibold pl-4">
+                  <span>A. 1</span>
+                  <span>B. 7</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 8</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) Trong các số: 6, 3, 9, 7 số bé nhất là:</div>
+                <div class="flex gap-8 mt-1 font-semibold pl-4">
+                  <span>A. 9</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 3</span>
+                  <span>C. 7</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 4 & Câu 5 -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 question-block items-center">
+            <div>
+              <div class="q-title">Câu 4: Đúng ghi Đ, sai ghi S?</div>
+              <div class="space-y-3 pl-2 font-bold">
+                <div>5 + 4 = 10 <span class="box-input box-input-sm"><span class="parent-ans">S</span></span></div>
+                <div>10 - 2 - 1 = 7 <span class="box-input box-input-sm"><span class="parent-ans">Đ</span></span></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="q-title">Câu 5: Hình bên có:</div>
+              <div class="flex items-center gap-5 pl-2 mt-1">
+                <svg viewBox="0 0 80 80" class="w-20 h-20">
+                  <rect x="4" y="4" width="72" height="72" fill="#fef9c3" stroke="#0f172a" stroke-width="2.5"/>
+                  <line x1="40" y1="4" x2="40" y2="76" stroke="#0f172a" stroke-width="2.2"/>
+                  <line x1="4" y1="40" x2="76" y2="40" stroke="#0f172a" stroke-width="2.2"/>
+                </svg>
+                <div class="space-y-1.5 font-semibold">
+                  <div>A. 4 hình vuông</div>
+                  <div class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 5 hình vuông</div>
+                  <div>C. 6 hình vuông</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 6 -->
+          <div class="question-block">
+            <div class="q-title">Câu 6: Khoanh vào chữ đặt trước câu trả lời đúng:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <div>
+                <div class="font-bold">a) 7 &gt; <span class="box-input box-input-sm"></span> Số cần điền là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 8</span>
+                  <span>B. 7</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh C</span>C. 6</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold">b) 8 = 5 + <span class="box-input box-input-sm"></span> Số cần điền là:</div>
+                <div class="flex gap-6 mt-1 font-semibold pl-3">
+                  <span>A. 4</span>
+                  <span class="relative px-1"><span class="parent-ans ans-badge">Khoanh B</span>B. 3</span>
+                  <span>C. 2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Câu 7 -->
+          <div class="question-block">
+            <div class="q-title">Câu 7: Tính:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>6 + 2 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">8</span></span></div>
+              <div>8 - 2 + 4 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">10</span></span></div>
+              <div>9 - 3 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">6</span></span></div>
+              <div>10 - 5 + 0 = <span class="dotted-line" style="min-width:55px"><span class="parent-ans">5</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 8 -->
+          <div class="question-block">
+            <div class="q-title">Câu 8: Viết các số: 4 ; 10 ; 7 ; 2</div>
+            <div class="space-y-2 pl-2 font-semibold">
+              <div>a) Theo thứ tự từ bé đến lớn: <span class="dotted-line dotted-line-xl"><span class="parent-ans">2 ; 4 ; 7 ; 10</span></span></div>
+              <div>b) Theo thứ tự từ lớn đến bé: <span class="dotted-line dotted-line-xl"><span class="parent-ans">10 ; 7 ; 4 ; 2</span></span></div>
+            </div>
+          </div>
+
+          <!-- Câu 9 -->
+          <div class="question-block">
+            <div class="q-title">Câu 9: Viết dấu &gt;, &lt;, = thích hợp vào ô trống:</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-2 font-bold">
+              <div>5 <span class="box-input box-input-sm"><span class="parent-ans">&lt;</span></span> 7</div>
+              <div>5 + 3 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 6</div>
+              <div>8 <span class="box-input box-input-sm"><span class="parent-ans">&gt;</span></span> 7</div>
+              <div>6 - 0 <span class="box-input box-input-sm"><span class="parent-ans">=</span></span> 10 - 4</div>
+            </div>
+          </div>
+
+          <!-- Câu 10 -->
+          <div class="question-block">
+            <div class="q-title">Câu 10: Viết phép tính thích hợp vào ô trống:</div>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 mt-2">
+              <div class="flex items-center gap-4 border border-slate-300 rounded-xl p-3 bg-sky-50/40">
+                <div class="w-28 h-24 rounded-full border-2 border-slate-800 bg-white flex flex-wrap items-center justify-center gap-1 p-2 text-2xl">
+                  🦆 🦆<br/>🦆 🦆
+                </div>
+                <div class="text-2xl flex flex-col gap-1">
+                  <span>🦆 🦆</span>
+                  <span>🦆</span>
+                </div>
+              </div>
+              <div class="flex">
+                ${['4', '+', '3', '=', '7'].map(ch => `<div class="w-11 h-11 border-2 border-slate-900 -ml-[2px] first:ml-0 flex items-center justify-center font-bold bg-white"><span class="parent-ans">${ch}</span></div>`).join('')}
+              </div>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    /* =========================================================================
+       3. HỆ THỐNG VẼ CẢM ỨNG APPLE PENCIL / IPAD RETINA CANVAS & LƯU TRỮ
+       ========================================================================= */
+    let currentExam = 1;
+    let strokes = []; // Mảng lưu từng nét vẽ để Undo & lưu localStorage
+    let currentStroke = null;
+    let isDrawing = false;
+    let fingerCanDraw = false; // Mặc định false: Apple Pencil vẽ, ngón tay cuộn trang
+
+    // Cấu hình bút hiện tại
+    const toolConfig = {
+      type: 'pen', // 'pen' | 'highlighter' | 'eraser'
+      color: '#1d4ed8',
+      size: 2.6,
+      alpha: 1
+    };
+
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+    const paperContainer = document.getElementById('paperContainer');
+
+    // Khởi tạo thanh chọn Đề 1 -> 9
+    function initExamButtons() {
+      const container = document.getElementById('examSelector');
+      container.innerHTML = '';
+      for (let i = 1; i <= 9; i++) {
+        const btn = document.createElement('button');
+        btn.id = `exam-btn-${i}`;
+        btn.textContent = `Đề ${i}`;
+        btn.onclick = () => switchExam(i);
+        btn.className = `px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+          i === currentExam
+            ? 'bg-blue-600 text-white shadow-xs'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+        container.appendChild(btn);
+      }
+    }
+
+    // Chuyển đổi đề thi
+    function switchExam(examNum) {
+      saveStrokesToStorage();
+      currentExam = examNum;
+      localStorage.setItem('on_toan_1_last_exam', examNum);
+
+      // Cập nhật nút active
+      for (let i = 1; i <= 9; i++) {
+        const btn = document.getElementById(`exam-btn-${i}`);
+        if (btn) {
+          btn.className = `px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+            i === currentExam
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }`;
+        }
+      }
+
+      // Render nội dung đề
+      const data = EXAMS[examNum];
+      document.getElementById('examTitle').textContent = data.title;
+      document.getElementById('questionsContainer').innerHTML = data.html;
+
+      // Đợi DOM dàn trang xong rồi resize Canvas & nạp nét vẽ đã lưu
+      requestAnimationFrame(() => {
+        resizeCanvas(false);
+        loadStrokesFromStorage();
+        redrawAllStrokes();
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Thiết lập kích thước Canvas độ phân giải cao (Retina) khớp khít tờ giấy A4
+    function resizeCanvas(keepDrawing = true) {
+      const rect = paperContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (keepDrawing) {
+        redrawAllStrokes();
+      }
+    }
+
+    // Lấy tọa độ chính xác trên tờ giấy
+    function getPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      // Lực nhấn Apple Pencil (e.pressure từ 0.1 đến 1.0)
+      const pressure = (e.pointerType === 'pen' && e.pressure > 0) ? e.pressure : 0.5;
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        p: pressure
+      };
+    }
+
+    // Vẽ một nét đơn lẻ lên Context
+    function drawSingleStroke(targetCtx, stroke) {
+      if (!stroke || !stroke.points || stroke.points.length === 0) return;
+
+      targetCtx.save();
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+
+      if (stroke.type === 'eraser') {
+        targetCtx.globalCompositeOperation = 'destination-out';
+        targetCtx.strokeStyle = 'rgba(0,0,0,1)';
+        targetCtx.globalAlpha = 1;
+      } else {
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.strokeStyle = stroke.color;
+        targetCtx.globalAlpha = stroke.alpha;
+      }
+
+      const pts = stroke.points;
+      if (pts.length === 1) {
+        targetCtx.beginPath();
+        targetCtx.fillStyle = stroke.type === 'eraser' ? 'rgba(0,0,0,1)' : stroke.color;
+        targetCtx.arc(pts[0].x, pts[0].y, stroke.size / 2, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+        return;
+      }
+
+      // Vẽ đường cong mượt mà qua trung điểm (Quadratic Bezier)
+      targetCtx.beginPath();
+      targetCtx.moveTo(pts[0].x, pts[0].y);
+
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) / 2;
+        const midY = (pts[i].y + pts[i + 1].y) / 2;
+        // Độ thanh đậm nhẹ theo lực nhấn bút Apple Pencil
+        const dynWidth = stroke.type === 'pen'
+          ? stroke.size * (0.75 + pts[i].p * 0.55)
+          : stroke.size;
+        targetCtx.lineWidth = dynWidth;
+        targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.moveTo(midX, midY);
+      }
+
+      const last = pts[pts.length - 1];
+      targetCtx.lineWidth = stroke.size;
+      targetCtx.lineTo(last.x, last.y);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    // Vẽ lại toàn bộ các nét
+    function redrawAllStrokes() {
+      const rect = paperContainer.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      for (const s of strokes) {
+        drawSingleStroke(ctx, s);
+      }
+    }
+
+    // Sự kiện Pointer Events tối ưu cho iPad & Apple Pencil
+    canvas.addEventListener('pointerdown', (e) => {
+      // Nếu là cảm ứng ngón tay (touch) và đang ở chế độ "Ngón tay cuộn", bỏ qua để hệ điều hành cuộn trang mượt mà
+      if (e.pointerType === 'touch' && !fingerCanDraw) {
+        return;
+      }
+
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+      isDrawing = true;
+
+      const pt = getPoint(e);
+      currentStroke = {
+        type: toolConfig.type,
+        color: toolConfig.color,
+        size: toolConfig.size,
+        alpha: toolConfig.alpha,
+        points: [pt]
+      };
+      strokes.push(currentStroke);
+      drawSingleStroke(ctx, currentStroke);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing || !currentStroke) return;
+      if (e.pointerType === 'touch' && !fingerCanDraw) return;
+
+      e.preventDefault();
+      // Lấy các điểm mẫu tần số cao của Apple Pencil nếu trình duyệt hỗ trợ
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of events) {
+        currentStroke.points.push(getPoint(ev));
+      }
+
+      // Vẽ đoạn cuối mượt mà
+      const pts = currentStroke.points;
+      if (pts.length >= 2) {
+        const subStroke = {
+          ...currentStroke,
+          points: pts.slice(-3)
+        };
+        drawSingleStroke(ctx, subStroke);
+      }
+    });
+
+    function endDrawing(e) {
+      if (!isDrawing) return;
+      isDrawing = false;
+      currentStroke = null;
+      redrawAllStrokes();
+      saveStrokesToStorage();
+    }
+
+    canvas.addEventListener('pointerup', endDrawing);
+    canvas.addEventListener('pointercancel', endDrawing);
+
+    /* =========================================================================
+       4. CÁC CHỨC NĂNG THANH CÔNG CỤ (CHỌN BÚT, TẨY, UNDO, ĐÁP ÁN, LƯU ẢNH)
+       ========================================================================= */
+    function setTool(type, color, size, alpha) {
+      toolConfig.type = type;
+      toolConfig.color = color;
+      toolConfig.size = size;
+      toolConfig.alpha = alpha;
+
+      // Reset trạng thái active các nút bút
+      const ids = ['tool-pen-blue', 'tool-pen-black', 'tool-pen-red', 'tool-hl-red', 'tool-hl-blue', 'tool-eraser'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('bg-white', 'shadow-sm', 'ring-2', 'ring-blue-600', 'ring-slate-700', 'ring-red-500');
+      });
+
+      let activeId = 'tool-pen-blue';
+      let ringClass = 'ring-blue-600';
+      if (type === 'pen' && color === '#0f172a') { activeId = 'tool-pen-black'; ringClass = 'ring-slate-700'; }
+      if (type === 'pen' && color === '#dc2626') { activeId = 'tool-pen-red'; ringClass = 'ring-red-500'; }
+      if (type === 'highlighter' && color === '#ef4444') { activeId = 'tool-hl-red'; ringClass = 'ring-red-500'; }
+      if (type === 'highlighter' && color === '#2563eb') { activeId = 'tool-hl-blue'; ringClass = 'ring-blue-600'; }
+      if (type === 'eraser') { activeId = 'tool-eraser'; ringClass = 'ring-slate-700'; }
+
+      const activeEl = document.getElementById(activeId);
+      if (activeEl) {
+        activeEl.classList.add('bg-white', 'shadow-sm', 'ring-2', ringClass);
+      }
+    }
+
+    function toggleTouchMode() {
+      fingerCanDraw = !fingerCanDraw;
+      const btn = document.getElementById('btnTouchMode');
+      const icon = document.getElementById('touchModeIcon');
+      const text = document.getElementById('touchModeText');
+
+      if (fingerCanDraw) {
+        canvas.classList.add('finger-draw-mode');
+        btn.className = 'toolbar-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white border border-blue-700';
+        icon.textContent = '👆';
+        text.textContent = 'Vẽ bằng ngón tay';
+        showToast('Đã bật vẽ bằng ngón tay (Khóa cuộn trang)');
+      } else {
+        canvas.classList.remove('finger-draw-mode');
+        btn.className = 'toolbar-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-300';
+        icon.textContent = '✏️';
+        text.textContent = 'Bút Pencil (Ngón tay cuộn)';
+        showToast('Chế độ Apple Pencil: Dùng bút để viết, ngón tay để cuộn trang');
+      }
+    }
+
+    function undoStroke() {
+      if (strokes.length === 0) return;
+      strokes.pop();
+      redrawAllStrokes();
+      saveStrokesToStorage();
+      showToast('Đã hoàn tác nét vừa vẽ');
+    }
+
+    function askClearSheet() {
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+    }
+
+    function confirmClearSheet() {
+      strokes = [];
+      redrawAllStrokes();
+      saveStrokesToStorage();
+      closeConfirmModal();
+      showToast('Đã xóa sạch bài làm của Đề ' + currentExam);
+    }
+
+    function toggleAnswers() {
+      const isShowing = document.body.classList.toggle('show-answers');
+      const btn = document.getElementById('btnAnswers');
+      if (isShowing) {
+        btn.className = 'toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-red-600 text-white border border-red-700';
+        btn.innerHTML = '<span>🙈 Ẩn đáp án</span>';
+        showToast('Đã hiện đáp án mẫu mực đỏ để ba mẹ dò bài');
+      } else {
+        btn.className = 'toolbar-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100';
+        btn.innerHTML = '<span>👁️ Đáp án ba mẹ</span>';
+      }
+    }
+
+    // Lưu & Tải nét vẽ từ localStorage
+    function saveStrokesToStorage() {
+      try {
+        localStorage.setItem(`on_toan_1_de_${currentExam}`, JSON.stringify(strokes));
+      } catch (err) {
+        console.warn('Không thể lưu localStorage:', err);
+      }
+    }
+
+    function loadStrokesFromStorage() {
+      try {
+        const raw = localStorage.getItem(`on_toan_1_de_${currentExam}`);
+        strokes = raw ? JSON.parse(raw) : [];
+      } catch (err) {
+        strokes = [];
+      }
+    }
+
+    // Lưu toàn bộ trang đề + nét vẽ tay của bé thành file ảnh PNG (hoặc mở hộp thoại In)
+    function saveAsImage() {
+      showToast('Đang tạo ảnh bài làm của bé...');
+      try {
+        window.print();
+      } catch (e) {
+        showToast('Vui lòng dùng chức năng Chia sẻ -> In / Lưu PDF trên iPad');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2400);
+    }
+
+    // Tự động điều chỉnh Canvas khi xoay ngang/dọc iPad
+    window.addEventListener('resize', () => {
+      resizeCanvas(true);
+    });
+
+    // Khởi chạy ứng dụng khi tải trang xong
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedExam = parseInt(localStorage.getItem('on_toan_1_last_exam') || '1', 10);
+      currentExam = (savedExam >= 1 && savedExam <= 9) ? savedExam : 1;
+      initExamButtons();
+      switchExam(currentExam);
+    });
+  </script>
+</body>
+</html>
